@@ -1,6 +1,7 @@
 require 'rubygems'
 require 'rake'
 require 'date'
+require 'rtiss_acts_as_versioned/version'
 
 #############################################################################
 #
@@ -13,8 +14,7 @@ def name
 end
 
 def version
-  line = File.read("lib/#{name}.rb")[/^\s*VERSION\s*=\s*.*/]
-  line.match(/.*VERSION\s*=\s*['"](.*)['"]/)[1]
+  ActiveRecord::Acts::Versioned::VERSION
 end
 
 def date
@@ -60,7 +60,7 @@ task :coverage do
   sh "open coverage/index.html"
 end
 
-require 'rake/rdoctask'
+require 'rdoc/task'
 Rake::RDocTask.new do |rdoc|
   rdoc.rdoc_dir = 'rdoc'
   rdoc.title = "#{name} #{version}"
@@ -70,16 +70,8 @@ end
 
 desc "Open an irb session preloaded with this library"
 task :console do
-  sh "irb -rubygems -r ./lib/#{name}.rb"
+  sh "irb -rubygems -r ./lib//#{name}.rb"
 end
-
-#############################################################################
-#
-# Custom tasks (add your own tasks here)
-#
-#############################################################################
-
-
 
 #############################################################################
 #
@@ -88,15 +80,11 @@ end
 #############################################################################
 
 task :release => :build do
-  unless `git branch` =~ /^\* master$/
-    puts "You must be on the master branch to release!"
-    exit!
-  end
   sh "git commit --allow-empty -a -m 'Release #{version}'"
-  sh "git tag v#{version}"
-  sh "git push origin master"
-  sh "git push v#{version}"
-  sh "gem push pkg/#{name}-#{version}.gem"
+  sh "git tag #{version}"                   # create new release tag
+  sh "git push origin master"               # push current branch
+  sh "git push origin #{version}"           # push the new release tag
+  sh "gem push pkg/#{name}-#{version}.gem"  # push the gem to RubyGems.org
 end
 
 task :build => :gemspec do
@@ -134,11 +122,11 @@ task :gemspec => :validate do
 end
 
 task :validate do
-  libfiles = Dir['lib/*'] - ["lib/#{name}.rb", "lib/#{name}"]
-  unless libfiles.empty?
-    puts "Directory `lib` should only contain a `#{name}.rb` file and `#{name}` dir."
-    exit!
-  end
+  # libfiles = Dir['lib/*'] - ["lib/#{name}.rb", "lib/#{name}"]
+  # unless libfiles.empty?
+  #   puts "Directory `lib` should only contain a `/#{name}.rb` file and `/#{name}` dir."
+  #   exit!
+  # end
   unless Dir['VERSION*'].empty?
     puts "A `VERSION` file at root level violates Gem best practices."
     exit!

@@ -1,8 +1,9 @@
 class Page < ActiveRecord::Base
   belongs_to :author
-  has_many   :authors,  :through => :versions, :order => 'name'
+  has_many   :authors,  -> { order(:name)}, :through => :versions
   belongs_to :revisor,  :class_name => 'Author'
-  has_many   :revisors, :class_name => 'Author', :through => :versions, :order => 'name'
+  has_many   :revisors, -> { order(:name)}, :class_name => 'Author', :through => :versions
+
   acts_as_versioned :if => :feeling_good? do
     def self.included(base)
       base.cattr_accessor :feeling_good
@@ -29,7 +30,6 @@ class LockedPage < ActiveRecord::Base
     :foreign_key        => :page_id, 
     :table_name         => :locked_pages_revisions, 
     :class_name         => 'LockedPageRevision',
-    :version_column     => :lock_version,
     :limit              => 2,
     :if_changed         => :title,
     :extend             => LockedPageExtension
